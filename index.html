@@ -1933,7 +1933,7 @@ footer a{color:inherit;text-decoration:none}footer a:hover{color:#fff}
     if('IntersectionObserver' in window)new IntersectionObserver(function(es){if(MQ.matches&&es[0].isIntersecting&&mIdx<0)setIdx(0)},{threshold:0.35}).observe(run);
     var sx=0,sy=0,sw=false;
     card.addEventListener('touchstart',function(e){if(!MQ.matches)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;sw=true},{passive:true});
-    card.addEventListener('touchend',function(e){if(!sw||!MQ.matches)return;sw=false;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2){setIdx((mIdx<0?0:mIdx)+(dx<0?1:-1));}},{passive:true});
+    card.addEventListener('touchend',function(e){if(!sw||!MQ.matches)return;sw=false;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2){var b4=mIdx;setIdx((mIdx<0?0:mIdx)+(dx<0?1:-1));if(mIdx!==b4&&window.haptic)haptic();}},{passive:true});
     var nav=document.createElement('div');nav.className='lr-mnav';nav.innerHTML='<button type="button" aria-label="Previous site">&larr;</button><span>Swipe</span><button type="button" aria-label="Next site">&rarr;</button>';
     document.getElementById('lrTicks').after(nav);
     nav.children[0].addEventListener('click',function(){setIdx((mIdx<0?0:mIdx)-1)});nav.children[2].addEventListener('click',function(){setIdx((mIdx<0?0:mIdx)+1)});
@@ -2023,7 +2023,7 @@ footer a{color:inherit;text-decoration:none}footer a:hover{color:#fff}
     var raf;function onS(){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
     addEventListener('scroll',onS,{passive:true});addEventListener('resize',onS);frame();
     /* timeline on mobile: swipe through the steps */
-    if(tl){var tlr;function tlSwipe(){if(!mobile())return;var w=tls[0].getBoundingClientRect().width+12,i=Math.round(tl.scrollLeft/w);setTl(Math.min(tls.length-1,Math.max(0,i)));tls.forEach(function(t,k){t.classList.toggle('cur',k===tcur)})}
+    if(tl){var tlr;function tlSwipe(){if(!mobile())return;var w=tls[0].getBoundingClientRect().width+12,i=Math.round(tl.scrollLeft/w);var t4=tcur;setTl(Math.min(tls.length-1,Math.max(0,i)));if(tcur!==t4&&t4>=0&&window.haptic)haptic();tls.forEach(function(t,k){t.classList.toggle('cur',k===tcur)})}
       tl.addEventListener('scroll',function(){cancelAnimationFrame(tlr);tlr=requestAnimationFrame(tlSwipe)},{passive:true});
       if('IntersectionObserver' in window)new IntersectionObserver(function(es){if(es[0].isIntersecting&&mobile()&&tcur<0)tlSwipe()},{threshold:0.3}).observe(tl);
       var dots=document.createElement('div');dots.className='tl-mdots';dots.innerHTML=tls.map(function(_,k){return '<button type="button" aria-label="Step '+(k+1)+'"></button>'}).join('');tl.after(dots);
@@ -2098,7 +2098,7 @@ footer a{color:inherit;text-decoration:none}footer a:hover{color:#fff}
     .then(function(r){if(!r.ok)throw new Error('send');done();})
     .catch(function(){nextBtn.disabled=false;nextBtn.textContent='Let\'s get started!';err.innerHTML='That didn\'t send. Try again, or email me at <a href="mailto:sitesbycharlie@gmail.com">sitesbycharlie@gmail.com</a>.';err.hidden=false;});
     function done(){
-    form.hidden=true;[].slice.call(document.querySelectorAll('.f-proof,.f-reply')).forEach(function(e){e.hidden=true});
+    form.hidden=true;[].slice.call(document.querySelectorAll('.f-proof,.f-reply')).forEach(function(e){e.hidden=true});if(window.haptic)haptic('success');
     var notes='Wants more: '+lead.wants_more+'. Live: '+whenTxt+'. Budget: '+payTxt+'.';
     var cal='https://cal.com/sitesbycharlie/game-plan?name='+encodeURIComponent(name)+'&email='+encodeURIComponent(email)+'&title='+encodeURIComponent(biz||ig||'')+'&notes='+encodeURIComponent(notes);
     document.getElementById('hotName').textContent=first;
@@ -2198,6 +2198,21 @@ function place(){if(mq.matches){if(me.parentNode!==fc.parentNode)fc.after(me)}el
     size();set(0);addEventListener('resize',function(){size();onS()});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){size();onS()});
     addEventListener('scroll',function(){requestAnimationFrame(onS)},{passive:true});onS();
   }
+})();
+</script>
+<script>
+/* haptics: Android uses vibrate, iOS 18+ Safari uses the native switch tick; touch devices only */
+(function(){
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+  if(reduce||!touch){window.haptic=function(){};return;}
+  var lbl=null,last=0;
+  function ensure(){if(lbl)return;var i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.id='hxSwitch';i.tabIndex=-1;i.setAttribute('aria-hidden','true');i.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    lbl=document.createElement('label');lbl.htmlFor='hxSwitch';lbl.setAttribute('aria-hidden','true');lbl.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(i);document.body.appendChild(lbl);}
+  function tick(){if(navigator.vibrate){navigator.vibrate(8);return;}ensure();lbl.click();}
+  window.haptic=function(kind){var n=Date.now();if(n-last<70)return;last=n;
+    if(kind==='success'){if(navigator.vibrate){navigator.vibrate([10,70,16]);return;}tick();setTimeout(tick,110);return;}tick();};
+  var SEL='.lr-mnav button,#lrTicks button,#qchips button,.ss,label.opt,#nextBtn,#backBtn,.faq-list summary,details summary,.pk,.picker button,.tl-mdots button,#ckYes,#ckNo,.btn,.sc-vid,.more-btn,.seg button';
+  document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest||t.id==='hxSwitch'||t.htmlFor==='hxSwitch')return;if(t.closest(SEL))haptic();},true);
 })();
 </script>
 <div class="ck" id="ck" role="dialog" aria-label="Cookie preferences" hidden><p>I use a few cookies to see how people find this site. Nothing is shared or sold. <a href="/privacypolicy">Privacy policy</a></p><div class="ck-b"><button class="btn ghost sm" id="ckNo" type="button">Decline</button><button class="btn sm" id="ckYes" type="button">Accept</button></div></div>
